@@ -13,7 +13,7 @@ export AUTH_PASSWORD=your-password
 export AWS_REGION=eu-north-1
 
 # Deploy (automatically builds frontend + CDK)
-pnpm run deploy
+pnpm cdk:deploy
 ```
 
 See the main [DEPLOYMENT.md](../DEPLOYMENT.md) for complete documentation.
@@ -23,8 +23,8 @@ See the main [DEPLOYMENT.md](../DEPLOYMENT.md) for complete documentation.
 The stack automatically uses your username as the stage name. Override with `CDK_STAGE`:
 
 ```bash
-CDK_STAGE=alice pnpm run deploy     # alice.trickle.qed.fi
-CDK_STAGE=production pnpm run deploy # trickle.qed.fi
+CDK_STAGE=alice pnpm cdk:deploy     # alice.trickle.qed.fi
+CDK_STAGE=production pnpm cdk:deploy # trickle.qed.fi
 ```
 
 ## Required Environment Variables
@@ -67,7 +67,7 @@ cdk/
 - `pnpm run watch` - Watch mode
 - `pnpm run diff` - Compare deployed vs local
 - `pnpm run synth` - Generate CloudFormation template
-- `pnpm run deploy` - Deploy to AWS
+- `pnpm cdk:deploy` - Deploy to AWS
 - `pnpm run destroy` - Delete stack
 
 ## Documentation

@@ -92,14 +92,14 @@ The root `package.json` orchestrates the workspaces:
 | `pnpm install` | Install all workspace dependencies (backend + CDK + frontend) |
 | `pnpm run typecheck` | Run TypeScript checks on all workspaces |
 | `pnpm run build` | Build backend, frontend, then CDK (in that order: synth deploys the built frontend) |
-| `pnpm run deploy` | Build everything, then deploy via CDK |
+| `pnpm cdk:deploy` | Build everything, then deploy via CDK |
 | `pnpm run diff` | Show deployment diff |
 | `pnpm run synth` | Synthesize CloudFormation template |
 | `pnpm run destroy` | Destroy CDK stack |
 | `pnpm run format` | Format all code with oxfmt |
 | `pnpm run format:check` | Check code formatting |
 
-Always use `pnpm run <script>`: some names, such as `deploy`, are also built-in pnpm commands.
+Deploying is `pnpm cdk:deploy`, not `pnpm deploy`: that is a built-in pnpm command that packages a workspace into a folder.
 
 ## Deployment
 
@@ -126,10 +126,10 @@ export AUTH_PASSWORD=your-secure-password
 export AWS_REGION=eu-north-1
 
 # Deploy (automatically builds + deploys, uses your username as stage)
-pnpm run deploy
+pnpm cdk:deploy
 
 # Or specify a custom stage
-CDK_STAGE=mikko pnpm run deploy
+CDK_STAGE=mikko pnpm cdk:deploy
 
 # Preview changes before deploying
 pnpm run diff
@@ -145,7 +145,7 @@ This creates:
 ### Deploy to Production
 
 ```bash
-CDK_STAGE=production CDK_REGION=eu-north-1 pnpm run deploy
+CDK_STAGE=production CDK_REGION=eu-north-1 pnpm cdk:deploy
 ```
 
 Production runs in **eu-north-1**; CI (`deploy.yml`) deploys it there on every push to `main`.
@@ -193,7 +193,7 @@ before re-running with it.
    region, so the retained buckets do not block the new ones.
 4. **Deploy to eu-north-1.** Merge to `main`: CI deploys to eu-north-1 with
    the production credentials from the repository secrets. (A local
-   `pnpm run deploy` would use your `cdk/.env` credentials instead.)
+   `pnpm cdk:deploy` would use your `cdk/.env` credentials instead.)
 5. **Copy config** (rate limit, default headers):
    ```bash
    node scripts/migrate-region.mjs copy-config --stage production --from eu-west-1 --to eu-north-1 [--apply]
@@ -210,11 +210,12 @@ before re-running with it.
 
 ## Frontend Deployment
 
-The CDK stack automatically deploys the frontend. When you run `pnpm run deploy` from the project root, it:
+The CDK stack automatically deploys the frontend. When you run `pnpm cdk:deploy` from the project root, it:
 
-1. Builds the frontend (`pnpm --filter trickle-frontend run build`)
-2. Builds the CDK (`pnpm --filter trickle-cdk run build`)
-3. Deploys to AWS via CDK
+1. Runs `pnpm run build`: typechecks the backend, builds the frontend, then
+   synthesizes the CDK app into `cdk/cdk.out` (bundling the Lambdas)
+2. Deploys that synthesized output with `cdk deploy --app cdk.out`, so nothing
+   is synthesized twice
 
 The frontend build is copied to S3 and distributed via CloudFront automatically. No manual steps needed!
 
@@ -236,7 +237,7 @@ pnpm run diff
 pnpm run synth
 
 # Deploy (auto-builds first)
-pnpm run deploy
+pnpm cdk:deploy
 
 # Destroy stack (careful!)
 pnpm run destroy
@@ -253,16 +254,16 @@ You can have multiple stages running simultaneously:
 
 ```bash
 # Developer 1
-CDK_STAGE=alice pnpm run deploy
+CDK_STAGE=alice pnpm cdk:deploy
 
 # Developer 2
-CDK_STAGE=bob pnpm run deploy
+CDK_STAGE=bob pnpm cdk:deploy
 
 # Staging
-CDK_STAGE=staging pnpm run deploy
+CDK_STAGE=staging pnpm cdk:deploy
 
 # Production
-CDK_STAGE=production pnpm run deploy
+CDK_STAGE=production pnpm cdk:deploy
 ```
 
 Each stage is completely isolated with its own:
@@ -279,10 +280,10 @@ The stack name includes the stage, so CDK knows which one to update:
 
 ```bash
 # Update alice's stage
-CDK_STAGE=alice pnpm run deploy
+CDK_STAGE=alice pnpm cdk:deploy
 
 # Update bob's stage
-CDK_STAGE=bob pnpm run deploy
+CDK_STAGE=bob pnpm cdk:deploy
 ```
 
 ## Resource Naming
@@ -319,7 +320,7 @@ TableName: process.env.JOBS_TABLE_NAME!
 
 **SST:**
 ```bash
-AUTH_USERNAME=user AUTH_PASSWORD=pass pnpm run deploy
+AUTH_USERNAME=user AUTH_PASSWORD=pass pnpm cdk:deploy
 ```
 
 **CDK:**
@@ -327,7 +328,7 @@ AUTH_USERNAME=user AUTH_PASSWORD=pass pnpm run deploy
 cd cdk
 export AUTH_USERNAME=user
 export AUTH_PASSWORD=pass
-pnpm run deploy
+pnpm cdk:deploy
 ```
 
 ### Live Development
@@ -336,7 +337,7 @@ SST's `sst dev` with live Lambda reloading is not available in CDK. For local de
 
 1. Deploy to your personal stage
 2. Make changes
-3. Redeploy: `pnpm run deploy`
+3. Redeploy: `pnpm cdk:deploy`
 
 Alternatively, use SAM local: `sam local start-api` (requires additional setup).
 
@@ -466,7 +467,7 @@ npx sst remove
 
 ```bash
 cd cdk
-pnpm run deploy
+pnpm cdk:deploy
 ```
 
 ### 5. Import data if needed

@@ -46,7 +46,7 @@ jobs:
           aws-region: "eu-north-1"
 
       - name: Deploy to AWS
-        run: pnpm run deploy
+        run: pnpm cdk:deploy
         env:
           CDK_STAGE: production
           # Production moved from eu-west-1 to eu-north-1 (see DEPLOYMENT.md,

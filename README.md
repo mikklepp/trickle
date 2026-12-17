@@ -15,7 +15,7 @@ export AUTH_USERNAME=admin
 export AUTH_PASSWORD=your-secure-password
 
 # 3. Deploy
-pnpm run deploy
+pnpm cdk:deploy
 ```
 
 Your app will be available at `https://{username}.trickle.qed.fi`
@@ -89,7 +89,7 @@ pnpm run build               # Build all workspaces
 pnpm run format              # Auto-format code
 
 # Deployment
-pnpm run deploy              # Build + deploy to AWS
+pnpm cdk:deploy              # Build + deploy to AWS
 pnpm run diff                # Show CloudFormation diff
 pnpm run destroy             # Delete AWS stack (careful!)
 
@@ -129,12 +129,12 @@ Each developer can deploy isolated stages:
 
 ```bash
 # Personal development
-pnpm run deploy              # Uses your username as stage
+pnpm cdk:deploy              # Uses your username as stage
 
 # Specific stage
-CDK_STAGE=alice pnpm run deploy
-CDK_STAGE=staging pnpm run deploy
-CDK_STAGE=production pnpm run deploy
+CDK_STAGE=alice pnpm cdk:deploy
+CDK_STAGE=staging pnpm cdk:deploy
+CDK_STAGE=production pnpm cdk:deploy
 ```
 
 Each stage has:
@@ -146,7 +146,7 @@ Each stage has:
 ## Next Steps
 
 1. **First time?** Read [DEPLOYMENT.md](./DEPLOYMENT.md)
-2. **Want to deploy?** Set `AUTH_USERNAME` and `AUTH_PASSWORD` env vars, then run `pnpm run deploy`
+2. **Want to deploy?** Set `AUTH_USERNAME` and `AUTH_PASSWORD` env vars, then run `pnpm cdk:deploy`
 3. **Want to contribute?** Run `pnpm run dev` for watch mode
 4. **Need CI/CD?** Follow [.github/CICD_SETUP.md](./.github/CICD_SETUP.md)
 
