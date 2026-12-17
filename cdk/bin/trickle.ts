@@ -29,7 +29,8 @@ async function main() {
     } catch (error) {
       throw new Error(
         "Could not determine AWS account. Set CDK_DEFAULT_ACCOUNT or AWS_ACCOUNT_ID environment variable, " +
-          "or ensure AWS credentials are configured."
+          "or ensure AWS credentials are configured.",
+        { cause: error }
       );
     }
   }

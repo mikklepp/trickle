@@ -174,7 +174,7 @@ describe("sending a job", () => {
   });
 
   test("an attempt that finishes after a retry marked it unconfirmed resolves the row", async () => {
-    const { store, deps } = setup();
+    const { store } = setup();
     store.addJob("j", ["a@x"]);
     await store.claim("j", 0);
     await store.markUnconfirmed("j", 0); // the overlapping retry got there first

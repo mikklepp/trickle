@@ -2,13 +2,14 @@ import { DynamoDBClient } from "@aws-sdk/client-dynamodb";
 import { DynamoDBDocumentClient, GetCommand, PutCommand } from "@aws-sdk/lib-dynamodb";
 import { SESv2Client, GetAccountCommand } from "@aws-sdk/client-sesv2";
 import { verifyToken } from "./auth.ts";
+import type { APIGatewayProxyEventV2 } from "aws-lambda";
 
 const dynamoClient = new DynamoDBClient({});
 const dynamo = DynamoDBDocumentClient.from(dynamoClient);
 // AWS SDK automatically detects the region from Lambda execution context
 const ses = new SESv2Client({});
 
-export async function get(event: any) {
+export async function get(event: APIGatewayProxyEventV2) {
   try {
     // Verify authentication
     const token = event.headers?.authorization?.replace("Bearer ", "");
@@ -52,7 +53,7 @@ export async function get(event: any) {
   }
 }
 
-export async function update(event: any) {
+export async function update(event: APIGatewayProxyEventV2) {
   try {
     // Verify authentication
     const token = event.headers?.authorization?.replace("Bearer ", "");

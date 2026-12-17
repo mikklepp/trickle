@@ -1,5 +1,6 @@
 import { SignJWT, jwtVerify } from "jose";
 import { getSecrets } from "../shared/secrets.ts";
+import type { APIGatewayProxyEventV2 } from "aws-lambda";
 
 let authSecret: string;
 let validUsername: string;
@@ -88,7 +89,7 @@ export async function verifyToken(
   }
 }
 
-export async function login(event: any) {
+export async function login(event: APIGatewayProxyEventV2) {
   try {
     // Initialize secrets on first request
     await initializeSecrets();

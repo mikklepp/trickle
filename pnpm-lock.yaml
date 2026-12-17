@@ -206,6 +206,9 @@ importers:
       oxfmt:
         specifier: ^0.83.0
         version: 0.83.0
+      oxlint:
+        specifier: ^1.97.0
+        version: 1.97.0
 
   backend:
     dependencies:
@@ -329,9 +332,6 @@ importers:
       npm-run-all:
         specifier: ^4.1.5
         version: 4.1.5
-      oxlint:
-        specifier: ^1.97.0
-        version: 1.97.0
       typescript:
         specifier: 'catalog:'
         version: 7.0.2

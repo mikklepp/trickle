@@ -282,10 +282,7 @@ export function classifyReject(reason?: string, reasonCode?: string): EventClass
 /**
  * Classify a delivery delay event
  */
-export function classifyDeliveryDelay(
-  delayType?: string,
-  processingTimeMillis?: number
-): EventClassification {
+export function classifyDeliveryDelay(delayType?: string): EventClassification {
   let interpretation = "Email delivery is delayed";
   let recommendation = "Monitor this address. If delay persists, it may eventually bounce.";
 
@@ -331,10 +328,7 @@ export function classifyEvent(event: EmailEvent): EventClassification {
     case "Reject":
       return classifyReject(details.reason as string, details.reasonCode as string);
     case "DeliveryDelay":
-      return classifyDeliveryDelay(
-        details.delayType as string,
-        details.processingTimeMillis as number
-      );
+      return classifyDeliveryDelay(details.delayType as string);
     default:
       return {
         severity: "info",

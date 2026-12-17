@@ -63,6 +63,6 @@ export async function getSecrets(): Promise<Credentials> {
     return cachedSecrets;
   } catch (error) {
     console.error("Failed to retrieve secrets from Parameter Store:", error);
-    throw new Error("Failed to retrieve credentials from Parameter Store");
+    throw new Error("Failed to retrieve credentials from Parameter Store", { cause: error });
   }
 }

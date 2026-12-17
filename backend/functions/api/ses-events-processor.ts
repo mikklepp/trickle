@@ -90,7 +90,7 @@ export interface SESEvent {
 
 interface PerRecipientEntry {
   recipient: string;
-  details: Record<string, any>;
+  details: Record<string, unknown>;
 }
 
 /**
@@ -185,7 +185,7 @@ function getPerRecipientEntries(event: SESEvent): PerRecipientEntry[] {
   }
 }
 
-function bounceDetailsBase(event: SESEvent): Record<string, any> {
+function bounceDetailsBase(event: SESEvent): Record<string, unknown> {
   return {
     bounceType: event.bounce?.bounceType,
     bounceSubType: event.bounce?.bounceSubType,
@@ -231,7 +231,7 @@ export interface EventRow {
   messageId: string;
   source: string;
   ttl: number;
-  details: Record<string, any>;
+  details: Record<string, unknown>;
 }
 
 /**
