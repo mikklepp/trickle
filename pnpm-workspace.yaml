@@ -5,7 +5,7 @@ packages:
 
 # Versions shared by every workspace, set once; packages say "catalog:".
 catalog:
-  "@types/node": ^26.6.11
+  "@types/node": ^26.6.12
   typescript: ^7.0.2
 
 # Don't resolve a version until it has been public for 3 days (in minutes):
