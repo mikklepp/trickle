@@ -268,9 +268,6 @@ importers:
       aws-cdk:
         specifier: ^2.1149.0
         version: 2.1149.0
-      dotenv:
-        specifier: ^18.0.10
-        version: 18.0.10
       esbuild:
         specifier: ^0.28.0
         version: 0.28.2
@@ -1430,11 +1427,6 @@ packages:
   domutils@4.1.2:
     resolution: {integrity: sha512-oSgrKh9KaGyxAsJSThQksmgAExC1H+pns6jiR63KYshmOIO96L5mt77RwcjsVT9SyRH/AyjLOVqORK49HQ+XAg==}
     engines: {node: '>=20.19.0'}
-
-  dotenv@18.0.10:
-    resolution: {integrity: sha512-89FAA1xchzK2mxVWdr5F/0rldwiueXs6zJM86rO66EzekR1iBdiXRthyG+m5GvkJaFH3C2LESzamTkgndmLT2A==}
-    engines: {node: '>=12'}
-    hasBin: true
 
   entities@8.0.0:
     resolution: {integrity: sha512-zwfzJecQ/Uej6tusMqwAqU/6KL2XaB2VZ2Jg54Je6ahNBGNH6Ek6g3jjNCF0fG9EWQKGZNddNjU5F1ZQn/sBnA==}
@@ -2818,8 +2810,6 @@ snapshots:
       dom-serializer: 3.2.0
       domelementtype: 3.0.0
       domhandler: 6.0.1
-
-  dotenv@18.0.10: {}
 
   entities@8.0.0: {}
 

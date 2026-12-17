@@ -1,5 +1,5 @@
 {
-  "app": "node --import dotenv/config bin/trickle.ts",
+  "app": "node --env-file-if-exists=.env bin/trickle.ts",
   "watch": {
     "include": [
       "bin/**/*.ts",
