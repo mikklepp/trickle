@@ -6,7 +6,7 @@
     "browser": true,
     "es2020": true
   },
-  "ignorePatterns": ["dist", "src/sst-env.d.ts"],
+  "ignorePatterns": ["dist"],
   "rules": {
     "react/rules-of-hooks": "error",
     "react/exhaustive-deps": "error",

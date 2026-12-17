@@ -9,7 +9,7 @@ import { STSClient, GetCallerIdentityCommand } from "@aws-sdk/client-sts";
 async function main() {
   const app = new cdk.App();
 
-  // Stage: from env var or current username (like SST)
+  // Stage: from env var or current username
   const stage = process.env.CDK_STAGE || process.env.USER || os.userInfo().username || "dev";
 
   // Region: from env var, or eu-north-1 where production runs

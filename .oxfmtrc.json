@@ -6,5 +6,5 @@
   "trailingComma": "es5",
   "printWidth": 100,
   "sortPackageJson": false,
-  "ignorePatterns": ["node_modules", ".sst", "dist", ".git", "*.md", "pnpm-lock.yaml"]
+  "ignorePatterns": ["*.md", "pnpm-lock.yaml"]
 }
