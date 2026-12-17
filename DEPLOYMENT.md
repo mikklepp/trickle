@@ -96,7 +96,7 @@ The root `package.json` orchestrates the workspaces:
 | `pnpm run diff` | Show deployment diff |
 | `pnpm run synth` | Synthesize CloudFormation template |
 | `pnpm run destroy` | Destroy CDK stack |
-| `pnpm run format` | Format all code with Prettier |
+| `pnpm run format` | Format all code with oxfmt |
 | `pnpm run format:check` | Check code formatting |
 
 Always use `pnpm run <script>`: some names, such as `deploy`, are also built-in pnpm commands.

@@ -4,7 +4,13 @@
  * stored; they still show up in the job list until they expire.
  */
 export type JobStatusValue =
-  "queued" | "sending" | "completed" | "completed_with_errors" | "cancelled" | "failed" | "pending";
+  | "queued"
+  | "sending"
+  | "completed"
+  | "completed_with_errors"
+  | "cancelled"
+  | "failed"
+  | "pending";
 
 const ACTIVE = new Set<string>(["queued", "sending", "pending"]);
 
