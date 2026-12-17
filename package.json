@@ -9,8 +9,8 @@
     "lint": "oxlint --deny-warnings",
     "build": "pnpm --filter trickle-backend run build && pnpm --filter trickle-frontend run build && pnpm --filter trickle-cdk run build && pnpm run format:check",
     "cdk:deploy": "pnpm run build && pnpm --filter trickle-cdk exec cdk deploy --all --require-approval=never --app cdk.out",
-    "dev": "npm-run-all --parallel backend:watch frontend:watch cdk:watch",
-    "dev:logs": "npm-run-all --parallel dev logs:follow",
+    "dev": "pnpm run \"/^(backend|frontend|cdk):watch$/\"",
+    "dev:logs": "pnpm run \"/^(dev|logs:follow)$/\"",
     "backend:watch": "pnpm --filter trickle-backend run watch",
     "frontend:watch": "pnpm --filter trickle-frontend run watch",
     "cdk:watch": "pnpm --filter trickle-cdk run cdk watch --all",
@@ -33,7 +33,6 @@
   "devDependencies": {
     "husky": "^9.1.7",
     "lint-staged": "^17.6.2",
-    "npm-run-all": "^4.1.5",
     "oxfmt": "^0.83.0",
     "oxlint": "^1.97.0"
   },
