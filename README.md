@@ -8,14 +8,14 @@ Deploy your own instance in 3 steps:
 
 ```bash
 # 1. Install dependencies
-npm install
+pnpm install
 
 # 2. Set credentials
 export AUTH_USERNAME=admin
 export AUTH_PASSWORD=your-secure-password
 
 # 3. Deploy
-npm run deploy
+pnpm run deploy
 ```
 
 Your app will be available at `https://{username}.trickle.qed.fi`
@@ -24,12 +24,12 @@ See [DEPLOYMENT.md](./DEPLOYMENT.md) for detailed deployment instructions.
 
 ## Project Structure
 
-This is an **NPM workspaces monorepo** with three main workspaces:
+This is an **pnpm workspaces monorepo** with three main workspaces:
 
 ```
 trickle/
 ├── package.json                # Root workspace config & orchestration scripts
-├── package-lock.json           # Single lock file for all workspaces
+├── pnpm-lock.yaml              # Single lock file for all workspaces
 ├── backend/                    # Lambda function code
 │   ├── functions/
 │   │   ├── api/               # API Lambda handlers
@@ -48,7 +48,7 @@ trickle/
 
 ## Prerequisites
 
-- **Node.js 20+** and npm
+- **Node.js 24+** and pnpm (`corepack enable`, or see pnpm.io)
 - **AWS CLI** configured with credentials
 - **AWS Account** with:
   - SES access (at least sandbox or verified domain)
@@ -81,21 +81,21 @@ All commands run from the project root:
 
 ```bash
 # Development
-npm run dev                  # Watch mode for backend + frontend + CDK
+pnpm run dev                  # Watch mode for backend + frontend + CDK
 
 # Building & Validation
-npm run typecheck           # TypeScript validation
-npm run build               # Build all workspaces
-npm run format              # Auto-format code
+pnpm run typecheck           # TypeScript validation
+pnpm run build               # Build all workspaces
+pnpm run format              # Auto-format code
 
 # Deployment
-npm run deploy              # Build + deploy to AWS
-npm run diff                # Show CloudFormation diff
-npm run destroy             # Delete AWS stack (careful!)
+pnpm run deploy              # Build + deploy to AWS
+pnpm run diff                # Show CloudFormation diff
+pnpm run destroy             # Delete AWS stack (careful!)
 
 # Monitoring
-npm run logs                # Stream CloudWatch logs from all Lambdas
-npm run logs:api            # Stream API Lambda logs only
+pnpm run logs                # Stream CloudWatch logs from all Lambdas
+pnpm run logs:api            # Stream API Lambda logs only
 ```
 
 ## Architecture Overview
@@ -129,12 +129,12 @@ Each developer can deploy isolated stages:
 
 ```bash
 # Personal development
-npm run deploy              # Uses your username as stage
+pnpm run deploy              # Uses your username as stage
 
 # Specific stage
-CDK_STAGE=alice npm run deploy
-CDK_STAGE=staging npm run deploy
-CDK_STAGE=production npm run deploy
+CDK_STAGE=alice pnpm run deploy
+CDK_STAGE=staging pnpm run deploy
+CDK_STAGE=production pnpm run deploy
 ```
 
 Each stage has:
@@ -146,8 +146,8 @@ Each stage has:
 ## Next Steps
 
 1. **First time?** Read [DEPLOYMENT.md](./DEPLOYMENT.md)
-2. **Want to deploy?** Set `AUTH_USERNAME` and `AUTH_PASSWORD` env vars, then run `npm run deploy`
-3. **Want to contribute?** Run `npm run dev` for watch mode
+2. **Want to deploy?** Set `AUTH_USERNAME` and `AUTH_PASSWORD` env vars, then run `pnpm run deploy`
+3. **Want to contribute?** Run `pnpm run dev` for watch mode
 4. **Need CI/CD?** Follow [.github/CICD_SETUP.md](./.github/CICD_SETUP.md)
 
 ## Support & Issues

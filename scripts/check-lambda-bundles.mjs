@@ -7,7 +7,7 @@
  * supported"). That shipped once already and took every JWT-using function
  * with it, because nothing between synth and production ever executed a bundle.
  */
-import { readdirSync, statSync } from "node:fs";
+import { existsSync, readdirSync, rmSync, statSync, symlinkSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 
@@ -35,15 +35,30 @@ if (bundles.length === 0) {
   process.exit(1);
 }
 
+// Bundles leave @aws-sdk/* external because the Lambda runtime provides it.
+// Stand in for the runtime with the backend's own copy: link it where Node
+// looks first from a bundle. (Under npm's hoisting the root node_modules used
+// to supply it by accident; pnpm installs it only in backend/node_modules.)
+const sdkLink = join(outdir, "node_modules");
+const linked = !existsSync(sdkLink);
+if (linked) {
+  const backendModules = resolve(import.meta.dirname, "../backend/node_modules");
+  symlinkSync(backendModules, sdkLink, "dir");
+}
+
 let failed = 0;
-for (const bundle of bundles) {
-  try {
-    await import(pathToFileURL(bundle).href);
-    console.log(`ok    ${bundle}`);
-  } catch (error) {
-    failed++;
-    console.error(`FAIL  ${bundle}\n      ${error.message}`);
+try {
+  for (const bundle of bundles) {
+    try {
+      await import(pathToFileURL(bundle).href);
+      console.log(`ok    ${bundle}`);
+    } catch (error) {
+      failed++;
+      console.error(`FAIL  ${bundle}\n      ${error.message}`);
+    }
   }
+} finally {
+  if (linked) rmSync(sdkLink);
 }
 
 console.log(`\n${bundles.length - failed}/${bundles.length} bundles loaded`);

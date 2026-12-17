@@ -3,23 +3,18 @@
   "version": "1.1.1",
   "description": "Trickle email service - monorepo",
   "private": true,
-  "workspaces": [
-    "backend",
-    "frontend",
-    "cdk"
-  ],
   "scripts": {
-    "typecheck": "npm run typecheck --workspaces",
-    "test": "npm run test --workspaces --if-present",
-    "lint": "npm run lint --workspaces --if-present",
-    "build": "npm run build --workspaces && npm run format:check",
-    "deploy": "npm run build && npm run deploy --workspace=cdk",
+    "typecheck": "pnpm -r run typecheck",
+    "test": "pnpm -r run test",
+    "lint": "pnpm -r run lint",
+    "build": "pnpm --filter trickle-backend run build && pnpm --filter trickle-frontend run build && pnpm --filter trickle-cdk run build && pnpm run format:check",
+    "deploy": "pnpm run build && pnpm --filter trickle-cdk run deploy",
     "dev": "npm-run-all --parallel backend:watch frontend:watch cdk:watch",
     "dev:logs": "npm-run-all --parallel dev logs:follow",
-    "backend:watch": "npm run watch --workspace=backend",
-    "frontend:watch": "npm run watch --workspace=frontend",
-    "cdk:watch": "npm run cdk --workspace=cdk -- watch --all",
-    "watch": "npm run watch --workspace=cdk",
+    "backend:watch": "pnpm --filter trickle-backend run watch",
+    "frontend:watch": "pnpm --filter trickle-frontend run watch",
+    "cdk:watch": "pnpm --filter trickle-cdk run cdk watch --all",
+    "watch": "pnpm --filter trickle-cdk run watch",
     "logs": "./scripts/logs.sh all",
     "logs:api": "./scripts/logs.sh api",
     "logs:worker": "./scripts/logs.sh worker",
@@ -27,10 +22,10 @@
     "logs:config": "./scripts/logs.sh config",
     "logs:events": "./scripts/logs.sh events",
     "logs:debug": "./scripts/logs.sh debug",
-    "logs:follow": "npm run logs",
-    "diff": "npm run diff --workspace=cdk",
-    "synth": "npm run synth --workspace=cdk",
-    "destroy": "npm run destroy --workspace=cdk",
+    "logs:follow": "pnpm run logs",
+    "diff": "pnpm --filter trickle-cdk run diff",
+    "synth": "pnpm --filter trickle-cdk run synth",
+    "destroy": "pnpm --filter trickle-cdk run destroy",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "prepare": "husky"
@@ -45,5 +40,6 @@
     "*.{ts,js,json,md}": [
       "prettier --write"
     ]
-  }
+  },
+  "packageManager": "pnpm@12.29.0"
 }

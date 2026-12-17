@@ -29,13 +29,12 @@ The CDK requires account and region information from your AWS configuration to s
 
 ## Project Structure
 
-The project is organized as an NPM workspaces monorepo:
+The project is organized as an pnpm workspaces monorepo:
 
 ```
 trickle/
 ├── package.json           # Root config with workspaces & orchestration scripts
-├── package-lock.json      # Single lock file for all workspaces
-├── node_modules/          # Hoisted dependencies
+├── pnpm-lock.yaml         # Single lock file for all workspaces
 ├── backend/
 │   ├── package.json      # Backend Lambda dependencies
 │   ├── tsconfig.json     # Backend TypeScript config
@@ -49,11 +48,11 @@ trickle/
     └── src/              # React application
 ```
 
-**NPM Workspaces Benefits:**
-- Single `npm install` at root installs all workspace dependencies
-- Shared dependencies are hoisted to root (saves disk space)
-- Single `package-lock.json` for consistent versions
-- Clean orchestration with `--workspaces` flag
+**pnpm workspaces:**
+- Single `pnpm install` at root installs all workspace dependencies
+- Each workspace sees only the dependencies it declares (no hoisting)
+- Single `pnpm-lock.yaml` for consistent versions
+- The pnpm version is pinned by `packageManager` in `package.json`
 
 ## Initial Setup
 
@@ -61,10 +60,10 @@ trickle/
 
 ```bash
 # From project root - installs all workspaces
-npm install
+pnpm install
 ```
 
-That's it! NPM workspaces automatically installs dependencies for backend, cdk, and frontend.
+That's it! pnpm installs dependencies for backend, cdk, and frontend.
 
 ### 2. Bootstrap CDK (one-time per account/region)
 
@@ -73,7 +72,7 @@ That's it! NPM workspaces automatically installs dependencies for backend, cdk, 
 export AWS_REGION=eu-north-1
 
 # Bootstrap CDK in your account
-npx cdk bootstrap aws://ACCOUNT-ID/$AWS_REGION
+pnpm exec cdk bootstrap aws://ACCOUNT-ID/$AWS_REGION
 ```
 
 Replace `ACCOUNT-ID` with your AWS account ID (can get from `aws sts get-caller-identity`).
@@ -81,26 +80,26 @@ Replace `ACCOUNT-ID` with your AWS account ID (can get from `aws sts get-caller-
 ### 3. Build the CDK project
 
 ```bash
-npm run build
+pnpm run build
 ```
 
 ## Root-Level Scripts
 
-The root `package.json` uses NPM workspaces for clean orchestration:
+The root `package.json` orchestrates the workspaces:
 
 | Script | Description |
 |--------|-------------|
-| `npm install` | Install all workspace dependencies (backend + CDK + frontend) |
-| `npm run typecheck` | Run TypeScript checks on all workspaces |
-| `npm run build` | Build all workspaces (frontend + CDK in parallel) |
-| `npm run deploy` | Build everything, then deploy via CDK |
-| `npm run diff` | Show deployment diff |
-| `npm run synth` | Synthesize CloudFormation template |
-| `npm run destroy` | Destroy CDK stack |
-| `npm run format` | Format all code with Prettier |
-| `npm run format:check` | Check code formatting |
+| `pnpm install` | Install all workspace dependencies (backend + CDK + frontend) |
+| `pnpm run typecheck` | Run TypeScript checks on all workspaces |
+| `pnpm run build` | Build backend, frontend, then CDK (in that order: synth deploys the built frontend) |
+| `pnpm run deploy` | Build everything, then deploy via CDK |
+| `pnpm run diff` | Show deployment diff |
+| `pnpm run synth` | Synthesize CloudFormation template |
+| `pnpm run destroy` | Destroy CDK stack |
+| `pnpm run format` | Format all code with Prettier |
+| `pnpm run format:check` | Check code formatting |
 
-All scripts use `--workspaces` to run across all workspaces consistently.
+Always use `pnpm run <script>`: some names, such as `deploy`, are also built-in pnpm commands.
 
 ## Deployment
 
@@ -127,13 +126,13 @@ export AUTH_PASSWORD=your-secure-password
 export AWS_REGION=eu-north-1
 
 # Deploy (automatically builds + deploys, uses your username as stage)
-npm run deploy
+pnpm run deploy
 
 # Or specify a custom stage
-CDK_STAGE=mikko npm run deploy
+CDK_STAGE=mikko pnpm run deploy
 
 # Preview changes before deploying
-npm run diff
+pnpm run diff
 ```
 
 This creates:
@@ -146,7 +145,7 @@ This creates:
 ### Deploy to Production
 
 ```bash
-CDK_STAGE=production CDK_REGION=eu-north-1 npm run deploy
+CDK_STAGE=production CDK_REGION=eu-north-1 pnpm run deploy
 ```
 
 Production runs in **eu-north-1**; CI (`deploy.yml`) deploys it there on every push to `main`.
@@ -184,17 +183,17 @@ before re-running with it.
    ```bash
    node scripts/migrate-region.mjs seed-suppression --stage production --from eu-west-1 --to eu-north-1 [--apply]
    ```
-3. **Retire eu-west-1.** Destroy only the main stack. `npm run destroy` is
+3. **Retire eu-west-1.** Destroy only the main stack. `pnpm run destroy` is
    `cdk destroy --all`, which would also delete the us-east-1 certificate
    stack that the new deployment reuses:
-   `cd cdk && CDK_STAGE=production CDK_REGION=eu-west-1 npx cdk destroy TrickleStack-production --force`.
+   `cd cdk && CDK_STAGE=production CDK_REGION=eu-west-1 pnpm exec cdk destroy TrickleStack-production --force`.
    The jobs, config and events tables and both S3 buckets are RETAINed and
    survive; everything else (functions, API domain, DNS records,
    CloudFront) is deleted, which frees the domains. Bucket names carry the
    region, so the retained buckets do not block the new ones.
 4. **Deploy to eu-north-1.** Merge to `main`: CI deploys to eu-north-1 with
    the production credentials from the repository secrets. (A local
-   `npm run deploy` would use your `cdk/.env` credentials instead.)
+   `pnpm run deploy` would use your `cdk/.env` credentials instead.)
 5. **Copy config** (rate limit, default headers):
    ```bash
    node scripts/migrate-region.mjs copy-config --stage production --from eu-west-1 --to eu-north-1 [--apply]
@@ -211,10 +210,10 @@ before re-running with it.
 
 ## Frontend Deployment
 
-The CDK stack automatically deploys the frontend. When you run `npm run deploy` from the project root, it:
+The CDK stack automatically deploys the frontend. When you run `pnpm run deploy` from the project root, it:
 
-1. Builds the frontend (`npm run build --prefix frontend`)
-2. Builds the CDK (`npm run build --prefix cdk`)
+1. Builds the frontend (`pnpm --filter trickle-frontend run build`)
+2. Builds the CDK (`pnpm --filter trickle-cdk run build`)
 3. Deploys to AWS via CDK
 
 The frontend build is copied to S3 and distributed via CloudFront automatically. No manual steps needed!
@@ -225,25 +224,25 @@ All commands run from project root:
 
 ```bash
 # Check types across all projects
-npm run typecheck
+pnpm run typecheck
 
 # Build everything (frontend + CDK)
-npm run build
+pnpm run build
 
 # Show deployment diff
-npm run diff
+pnpm run diff
 
 # Preview CloudFormation template
-npm run synth
+pnpm run synth
 
 # Deploy (auto-builds first)
-npm run deploy
+pnpm run deploy
 
 # Destroy stack (careful!)
-npm run destroy
+pnpm run destroy
 
 # Format code
-npm run format
+pnpm run format
 ```
 
 ## Stage Management
@@ -254,16 +253,16 @@ You can have multiple stages running simultaneously:
 
 ```bash
 # Developer 1
-CDK_STAGE=alice npm run deploy
+CDK_STAGE=alice pnpm run deploy
 
 # Developer 2
-CDK_STAGE=bob npm run deploy
+CDK_STAGE=bob pnpm run deploy
 
 # Staging
-CDK_STAGE=staging npm run deploy
+CDK_STAGE=staging pnpm run deploy
 
 # Production
-CDK_STAGE=production npm run deploy
+CDK_STAGE=production pnpm run deploy
 ```
 
 Each stage is completely isolated with its own:
@@ -280,10 +279,10 @@ The stack name includes the stage, so CDK knows which one to update:
 
 ```bash
 # Update alice's stage
-CDK_STAGE=alice npm run deploy
+CDK_STAGE=alice pnpm run deploy
 
 # Update bob's stage
-CDK_STAGE=bob npm run deploy
+CDK_STAGE=bob pnpm run deploy
 ```
 
 ## Resource Naming
@@ -320,7 +319,7 @@ TableName: process.env.JOBS_TABLE_NAME!
 
 **SST:**
 ```bash
-AUTH_USERNAME=user AUTH_PASSWORD=pass npm run deploy
+AUTH_USERNAME=user AUTH_PASSWORD=pass pnpm run deploy
 ```
 
 **CDK:**
@@ -328,7 +327,7 @@ AUTH_USERNAME=user AUTH_PASSWORD=pass npm run deploy
 cd cdk
 export AUTH_USERNAME=user
 export AUTH_PASSWORD=pass
-npm run deploy
+pnpm run deploy
 ```
 
 ### Live Development
@@ -337,7 +336,7 @@ SST's `sst dev` with live Lambda reloading is not available in CDK. For local de
 
 1. Deploy to your personal stage
 2. Make changes
-3. Redeploy: `npm run deploy`
+3. Redeploy: `pnpm run deploy`
 
 Alternatively, use SAM local: `sam local start-api` (requires additional setup).
 
@@ -406,7 +405,7 @@ If you get a "stack already exists" error:
 aws cloudformation list-stacks --stack-status-filter CREATE_COMPLETE UPDATE_COMPLETE
 
 # If needed, delete old stack
-CDK_STAGE=your-stage npm run destroy
+CDK_STAGE=your-stage pnpm run destroy
 ```
 
 ### Lambda Deployment Fails
@@ -415,10 +414,10 @@ Ensure all Lambda dependencies are installed:
 
 ```bash
 cd backend/functions/api
-npm install
+pnpm install
 
 cd ../worker
-npm install
+pnpm install
 ```
 
 ### Frontend Not Updating
@@ -467,7 +466,7 @@ npx sst remove
 
 ```bash
 cd cdk
-npm run deploy
+pnpm run deploy
 ```
 
 ### 5. Import data if needed
