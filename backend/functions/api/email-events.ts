@@ -1,8 +1,14 @@
-import { DynamoDBClient, QueryCommand } from "@aws-sdk/client-dynamodb";
+import {
+  DynamoDBClient,
+  QueryCommand,
+  type QueryCommandInput,
+  type QueryCommandOutput,
+} from "@aws-sdk/client-dynamodb";
 import { unmarshall } from "@aws-sdk/util-dynamodb";
 import { verifyToken } from "./auth.ts";
-import { classifyEvent, type EventClassification } from "./event-classifier.ts";
+import { classifyEvent } from "./event-classifier.ts";
 import { computeJobMetrics } from "./event-metrics.ts";
+import type { APIGatewayProxyEventV2 } from "aws-lambda";
 
 const dynamodb = new DynamoDBClient({});
 const tableName = process.env.EMAIL_EVENTS_TABLE_NAME || "trickle-email-events";
@@ -25,17 +31,6 @@ interface ClassifiedEmailEvent extends EmailEvent {
   requiresAction: boolean;
 }
 
-interface JobMetrics {
-  hardBounceCount: number;
-  softBounceCount: number;
-  complaintCount: number;
-  rejectCount: number;
-  totalEventCount: number;
-  hardBounceRate: number;
-  complaintRate: number;
-  warnings: string[];
-}
-
 interface EventSummary {
   [eventType: string]: number;
 }
@@ -43,7 +38,7 @@ interface EventSummary {
 /**
  * Get aggregated email event counts by type for a specific job
  */
-export async function summary(event: any) {
+export async function summary(event: APIGatewayProxyEventV2) {
   try {
     // Verify authentication
     const token = event.headers?.authorization?.replace("Bearer ", "");
@@ -77,7 +72,7 @@ export async function summary(event: any) {
 
     // Count events by type. A single Query stops at 1MB, so page through
     // everything or large jobs silently under-count.
-    let lastEvalKey: Record<string, any> | undefined = undefined;
+    let lastEvalKey: QueryCommandOutput["LastEvaluatedKey"] = undefined;
     do {
       const page = await dynamodb.send(
         new QueryCommand({
@@ -115,7 +110,7 @@ export async function summary(event: any) {
 /**
  * Get email events for a specific job with classifications, recommendations, and pagination
  */
-export async function logs(event: any) {
+export async function logs(event: APIGatewayProxyEventV2) {
   try {
     // Verify authentication
     const token = event.headers?.authorization?.replace("Bearer ", "");
@@ -153,7 +148,7 @@ export async function logs(event: any) {
       : 0;
 
     // Parse pagination token if provided
-    let exclusiveStartKey: any = undefined;
+    let exclusiveStartKey: QueryCommandInput["ExclusiveStartKey"] = undefined;
     if (nextTokenParam) {
       try {
         exclusiveStartKey = JSON.parse(nextTokenParam);
@@ -167,8 +162,8 @@ export async function logs(event: any) {
     }
 
     const classifiedEvents: ClassifiedEmailEvent[] = [];
-    let lastEvalKey: Record<string, any> | undefined = exclusiveStartKey;
-    let lastAcceptedKey: Record<string, any> | undefined = undefined;
+    let lastEvalKey: QueryCommandOutput["LastEvaluatedKey"] = exclusiveStartKey;
+    let lastAcceptedKey: QueryCommandOutput["LastEvaluatedKey"] = undefined;
     const MAX_INNER_PAGES = 20;
     let innerPages = 0;
 
@@ -193,7 +188,8 @@ export async function logs(event: any) {
       for (const item of queryResult.Items ?? []) {
         if (classifiedEvents.length >= limit) break;
 
-        const unmarshalled = unmarshall(item) as any;
+        // eventKey is the table's sort key (see ses-events-processor.ts).
+        const unmarshalled = unmarshall(item) as EmailEvent & { eventKey: string };
         const email: EmailEvent = {
           jobId: unmarshalled.jobId,
           timestamp: unmarshalled.timestamp,
@@ -207,7 +203,7 @@ export async function logs(event: any) {
 
         if (bounceCategory) {
           if (email.eventType !== "Bounce") continue;
-          const bt = (email.details as any)?.bounceType;
+          const bt = email.details?.bounceType;
           if (bounceCategory === "hard" && bt !== "Permanent") continue;
           if (bounceCategory === "soft" && bt !== "Transient") continue;
         }

@@ -3,9 +3,10 @@
 
 version: 2
 updates:
-  # Root workspace. The root package-lock.json is the single lockfile that
+  # Root workspace. The root pnpm-lock.yaml is the single lockfile that
   # governs the backend/cdk/frontend workspaces for local dev and CI, so this
   # one entry covers dependency updates across all three source trees.
+  # ("npm" is also Dependabot's ecosystem name for pnpm.)
   # NOTE: we intentionally do NOT declare per-directory npm entries for
   # cdk/ or frontend/ — those subdir lockfiles have been removed. The old
   # "npm_and_yarn group across 3 directories" PRs edited phantom subdir
@@ -41,7 +42,7 @@ updates:
           - "major"
       # Groups above apply to version updates only. Without this, every
       # security fix (mostly transitive lockfile bumps) arrives as its own PR,
-      # and each one conflicts with the others in package-lock.json.
+      # and each one conflicts with the others in pnpm-lock.yaml.
       npm-security:
         applies-to: security-updates
         patterns:

@@ -1,0 +1,19 @@
+packages:
+  - backend
+  - frontend
+  - cdk
+
+# Versions shared by every workspace, set once; packages say "catalog:".
+catalog:
+  "@types/node": ^26.6.12
+  typescript: ^7.0.2
+
+# Don't resolve a version until it has been public for 3 days (in minutes):
+# hijacked releases are usually caught and pulled within that window. Matches
+# Dependabot's shortest cooldown (patch releases) in .github/dependabot.yml.
+minimumReleaseAge: 4320
+
+# pnpm runs no dependency install scripts except those allowed here.
+# esbuild's sets up its native binary; CDK bundles the Lambdas with it.
+allowBuilds:
+  esbuild: true

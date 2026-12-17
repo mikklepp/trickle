@@ -9,7 +9,7 @@ import { STSClient, GetCallerIdentityCommand } from "@aws-sdk/client-sts";
 async function main() {
   const app = new cdk.App();
 
-  // Stage: from env var or current username (like SST)
+  // Stage: from env var or current username
   const stage = process.env.CDK_STAGE || process.env.USER || os.userInfo().username || "dev";
 
   // Region: from env var, or eu-north-1 where production runs
@@ -29,7 +29,8 @@ async function main() {
     } catch (error) {
       throw new Error(
         "Could not determine AWS account. Set CDK_DEFAULT_ACCOUNT or AWS_ACCOUNT_ID environment variable, " +
-          "or ensure AWS credentials are configured."
+          "or ensure AWS credentials are configured.",
+        { cause: error }
       );
     }
   }

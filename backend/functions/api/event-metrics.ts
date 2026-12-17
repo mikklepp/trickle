@@ -3,11 +3,17 @@
  * Shared logic for computing bounce/complaint metrics from email events
  */
 
-import { DynamoDBClient, QueryCommand } from "@aws-sdk/client-dynamodb";
+import { DynamoDBClient, QueryCommand, type QueryCommandOutput } from "@aws-sdk/client-dynamodb";
 import { unmarshall } from "@aws-sdk/util-dynamodb";
 
 const dynamodb = new DynamoDBClient({});
 const tableName = process.env.EMAIL_EVENTS_TABLE_NAME || "trickle-email-events";
+
+/** The parts of a stored email-events row (see ses-events-processor.ts) read here. */
+interface StoredEvent {
+  eventType?: string;
+  details?: { bounceType?: string; bounceSubType?: string; bounceStatus?: unknown };
+}
 
 export interface JobMetrics {
   hardBounceCount: number;
@@ -43,7 +49,7 @@ export async function computeJobMetrics(
 
     // Paginate through all events for this job. A single Query is capped at
     // 1MB; without looping, jobs with many events would silently under-count.
-    let lastEvalKey: Record<string, any> | undefined = undefined;
+    let lastEvalKey: QueryCommandOutput["LastEvaluatedKey"] = undefined;
     do {
       const page = await dynamodb.send(
         new QueryCommand({
@@ -59,7 +65,7 @@ export async function computeJobMetrics(
 
       for (const item of page.Items ?? []) {
         totalEventCount++;
-        const unmarshalled = unmarshall(item) as any;
+        const unmarshalled = unmarshall(item) as StoredEvent;
         const eventType = unmarshalled.eventType;
 
         if (eventType === "Bounce") {

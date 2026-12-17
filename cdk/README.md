@@ -4,7 +4,7 @@ AWS CDK infrastructure for the Trickle email service.
 
 ## Quick Start
 
-The project uses NPM workspaces. Deploy from the project root:
+The project uses pnpm workspaces. Deploy from the project root:
 
 ```bash
 # From project root
@@ -13,7 +13,7 @@ export AUTH_PASSWORD=your-password
 export AWS_REGION=eu-north-1
 
 # Deploy (automatically builds frontend + CDK)
-npm run deploy
+pnpm cdk:deploy
 ```
 
 See the main [DEPLOYMENT.md](../DEPLOYMENT.md) for complete documentation.
@@ -23,8 +23,8 @@ See the main [DEPLOYMENT.md](../DEPLOYMENT.md) for complete documentation.
 The stack automatically uses your username as the stage name. Override with `CDK_STAGE`:
 
 ```bash
-CDK_STAGE=alice npm run deploy     # alice.trickle.qed.fi
-CDK_STAGE=production npm run deploy # trickle.qed.fi
+CDK_STAGE=alice pnpm cdk:deploy     # alice.trickle.qed.fi
+CDK_STAGE=production pnpm cdk:deploy # trickle.qed.fi
 ```
 
 ## Required Environment Variables
@@ -63,12 +63,12 @@ cdk/
 
 ## Useful Commands
 
-- `npm run build` - Compile TypeScript
-- `npm run watch` - Watch mode
-- `npm run diff` - Compare deployed vs local
-- `npm run synth` - Generate CloudFormation template
-- `npm run deploy` - Deploy to AWS
-- `npm run destroy` - Delete stack
+- `pnpm run build` - Compile TypeScript
+- `pnpm run watch` - Watch mode
+- `pnpm run diff` - Compare deployed vs local
+- `pnpm run synth` - Generate CloudFormation template
+- `pnpm cdk:deploy` - Deploy to AWS
+- `pnpm run destroy` - Delete stack
 
 ## Documentation
 

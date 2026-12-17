@@ -168,7 +168,7 @@ case "${1:-all}" in
     echo "Troubleshooting:"
     echo "  1. Run: ./scripts/logs.sh debug"
     echo "  2. Verify stack exists: aws cloudformation describe-stacks --stack-name trickle-${STAGE}"
-    echo "  3. Ensure backend is deployed: npm run deploy"
+    echo "  3. Ensure backend is deployed: pnpm cdk:deploy"
     exit 1
     ;;
 esac

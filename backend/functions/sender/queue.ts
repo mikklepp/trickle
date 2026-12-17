@@ -20,7 +20,13 @@ import type { SendStore } from "./store.ts";
 import { ACTIVE_STATUSES } from "./model.ts";
 
 export type ExecutionStatus =
-  "RUNNING" | "SUCCEEDED" | "FAILED" | "TIMED_OUT" | "ABORTED" | "PENDING_REDRIVE" | "MISSING";
+  | "RUNNING"
+  | "SUCCEEDED"
+  | "FAILED"
+  | "TIMED_OUT"
+  | "ABORTED"
+  | "PENDING_REDRIVE"
+  | "MISSING";
 
 export interface Executions {
   /** The execution for a job; deterministic because executions are named by jobId. */
@@ -38,7 +44,9 @@ export interface QueueDeps {
 }
 
 export type AdvanceResult =
-  { action: "busy"; jobId: string } | { action: "started"; jobId: string } | { action: "idle" };
+  | { action: "busy"; jobId: string }
+  | { action: "started"; jobId: string }
+  | { action: "idle" };
 
 export async function advanceQueue({
   store,

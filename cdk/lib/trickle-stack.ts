@@ -945,31 +945,36 @@ export class TrickleStack extends cdk.Stack {
     );
 
     // A job whose execution failed has stopped part-way; its remaining
-    // recipients are still pending.
-    alarm(
-      "send-job-failed",
-      "A send job's workflow failed. Its remaining recipients were not sent.",
-      {
-        metric: new cloudwatch.MathExpression({
-          expression: "failed + timedOut",
-          usingMetrics: {
-            failed: sendJobStateMachine.metricFailed({
-              period: cdk.Duration.minutes(5),
-              statistic: "Sum",
-            }),
-            timedOut: sendJobStateMachine.metricTimedOut({
-              period: cdk.Duration.minutes(5),
-              statistic: "Sum",
-            }),
-          },
-          period: cdk.Duration.minutes(5),
+    // recipients are still pending. Step Functions publishes each execution's
+    // end to EventBridge, so this goes straight to the topic, one message per
+    // failed job, rather than through an alarm, which would bill both of its
+    // metrics (failed, timed out) against the alarm quota. ABORTED is left
+    // out: cancelling a job stops its execution on purpose.
+    new events.Rule(this, "SendJobFailedRule", {
+      ruleName: `trickle-${stage}-send-job-failed`,
+      description: "A send job's workflow failed. Its remaining recipients were not sent.",
+      eventPattern: {
+        source: ["aws.states"],
+        detailType: ["Step Functions Execution Status Change"],
+        detail: {
+          stateMachineArn: [sendJobStateMachine.stateMachineArn],
+          status: ["FAILED", "TIMED_OUT"],
+        },
+      },
+      targets: [
+        new eventsTargets.SnsTopic(alertsTopic, {
+          message: events.RuleTargetInput.fromText(
+            `Trickle ${stage}: send job execution ${events.EventField.fromPath(
+              "$.detail.name"
+            )} ended ${events.EventField.fromPath(
+              "$.detail.status"
+            )}. Its remaining recipients were not sent. Execution: ${events.EventField.fromPath(
+              "$.detail.executionArn"
+            )}`
+          ),
         }),
-        threshold: 0,
-        comparisonOperator: cloudwatch.ComparisonOperator.GREATER_THAN_THRESHOLD,
-        evaluationPeriods: 1,
-        treatMissingData: cloudwatch.TreatMissingData.NOT_BREACHING,
-      }
-    );
+      ],
+    });
 
     // SendOne logs a structured line for every recipient it cannot confirm
     // (see reportUnconfirmed in sender/steps.ts). Each needs a human to check
@@ -1012,27 +1017,32 @@ export class TrickleStack extends cdk.Stack {
     // Account-wide reputation, published by SES. AWS reviews an account at
     // 5% bounces / 0.1% complaints and can pause sending at 10% / 0.5%, so
     // these fire at the review thresholds, well before sending is at risk.
-    const sesReputation = (metricName: string) =>
-      new cloudwatch.Metric({
-        namespace: "AWS/SES",
-        metricName,
-        period: cdk.Duration.hours(1),
-        statistic: "Maximum",
+    // The metrics are account-wide and every stage deploys to the same
+    // account, so only production alarms on them; in other stages these
+    // would be duplicates billed against the alarm quota.
+    if (stage === "production") {
+      const sesReputation = (metricName: string) =>
+        new cloudwatch.Metric({
+          namespace: "AWS/SES",
+          metricName,
+          period: cdk.Duration.hours(1),
+          statistic: "Maximum",
+        });
+      alarm("ses-bounce-rate", "SES account bounce rate reached the 5% review threshold.", {
+        metric: sesReputation("Reputation.BounceRate"),
+        threshold: 0.05,
+        comparisonOperator: cloudwatch.ComparisonOperator.GREATER_THAN_OR_EQUAL_TO_THRESHOLD,
+        evaluationPeriods: 1,
+        treatMissingData: cloudwatch.TreatMissingData.NOT_BREACHING,
       });
-    alarm("ses-bounce-rate", "SES account bounce rate reached the 5% review threshold.", {
-      metric: sesReputation("Reputation.BounceRate"),
-      threshold: 0.05,
-      comparisonOperator: cloudwatch.ComparisonOperator.GREATER_THAN_OR_EQUAL_TO_THRESHOLD,
-      evaluationPeriods: 1,
-      treatMissingData: cloudwatch.TreatMissingData.NOT_BREACHING,
-    });
-    alarm("ses-complaint-rate", "SES account complaint rate reached the 0.1% review threshold.", {
-      metric: sesReputation("Reputation.ComplaintRate"),
-      threshold: 0.001,
-      comparisonOperator: cloudwatch.ComparisonOperator.GREATER_THAN_OR_EQUAL_TO_THRESHOLD,
-      evaluationPeriods: 1,
-      treatMissingData: cloudwatch.TreatMissingData.NOT_BREACHING,
-    });
+      alarm("ses-complaint-rate", "SES account complaint rate reached the 0.1% review threshold.", {
+        metric: sesReputation("Reputation.ComplaintRate"),
+        threshold: 0.001,
+        comparisonOperator: cloudwatch.ComparisonOperator.GREATER_THAN_OR_EQUAL_TO_THRESHOLD,
+        evaluationPeriods: 1,
+        treatMissingData: cloudwatch.TreatMissingData.NOT_BREACHING,
+      });
+    }
 
     // ========== Outputs ==========
 

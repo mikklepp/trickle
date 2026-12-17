@@ -3,23 +3,18 @@
   "version": "1.1.1",
   "description": "Trickle email service - monorepo",
   "private": true,
-  "workspaces": [
-    "backend",
-    "frontend",
-    "cdk"
-  ],
   "scripts": {
-    "typecheck": "npm run typecheck --workspaces",
-    "test": "npm run test --workspaces --if-present",
-    "lint": "npm run lint --workspaces --if-present",
-    "build": "npm run build --workspaces && npm run format:check",
-    "deploy": "npm run build && npm run deploy --workspace=cdk",
-    "dev": "npm-run-all --parallel backend:watch frontend:watch cdk:watch",
-    "dev:logs": "npm-run-all --parallel dev logs:follow",
-    "backend:watch": "npm run watch --workspace=backend",
-    "frontend:watch": "npm run watch --workspace=frontend",
-    "cdk:watch": "npm run cdk --workspace=cdk -- watch --all",
-    "watch": "npm run watch --workspace=cdk",
+    "typecheck": "pnpm -r run typecheck",
+    "test": "pnpm -r run test",
+    "lint": "oxlint --deny-warnings",
+    "build": "pnpm --filter trickle-backend run build && pnpm --filter trickle-frontend run build && pnpm --filter trickle-cdk run build && pnpm run format:check",
+    "cdk:deploy": "pnpm run build && pnpm --filter trickle-cdk exec cdk deploy --all --require-approval=never --app cdk.out",
+    "dev": "pnpm run \"/^(backend|frontend|cdk):watch$/\"",
+    "dev:logs": "pnpm run \"/^(dev|logs:follow)$/\"",
+    "backend:watch": "pnpm --filter trickle-backend run watch",
+    "frontend:watch": "pnpm --filter trickle-frontend run watch",
+    "cdk:watch": "pnpm --filter trickle-cdk run cdk watch --all",
+    "watch": "pnpm --filter trickle-cdk run watch",
     "logs": "./scripts/logs.sh all",
     "logs:api": "./scripts/logs.sh api",
     "logs:worker": "./scripts/logs.sh worker",
@@ -27,23 +22,28 @@
     "logs:config": "./scripts/logs.sh config",
     "logs:events": "./scripts/logs.sh events",
     "logs:debug": "./scripts/logs.sh debug",
-    "logs:follow": "npm run logs",
-    "diff": "npm run diff --workspace=cdk",
-    "synth": "npm run synth --workspace=cdk",
-    "destroy": "npm run destroy --workspace=cdk",
-    "format": "prettier --write .",
-    "format:check": "prettier --check .",
+    "logs:follow": "pnpm run logs",
+    "diff": "pnpm --filter trickle-cdk run diff",
+    "synth": "pnpm --filter trickle-cdk run synth",
+    "destroy": "pnpm --filter trickle-cdk run destroy",
+    "format": "oxfmt",
+    "format:check": "oxfmt --check",
     "prepare": "husky"
   },
   "devDependencies": {
     "husky": "^9.1.7",
-    "lint-staged": "^17.6.2",
-    "npm-run-all": "^4.1.5",
-    "prettier": "^3.10.1"
+    "lint-staged": "^17.7.0",
+    "oxfmt": "^0.83.0",
+    "oxlint": "^1.98.0"
   },
   "lint-staged": {
-    "*.{ts,js,json,md}": [
-      "prettier --write"
+    "*.{ts,tsx,js,mjs}": [
+      "oxlint --deny-warnings",
+      "oxfmt --no-error-on-unmatched-pattern"
+    ],
+    "*.{json,yml,yaml}": [
+      "oxfmt --no-error-on-unmatched-pattern"
     ]
-  }
+  },
+  "packageManager": "pnpm@12.29.0"
 }

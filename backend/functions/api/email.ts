@@ -1,10 +1,9 @@
 import { DynamoDBClient } from "@aws-sdk/client-dynamodb";
 import {
   DynamoDBDocumentClient,
-  PutCommand,
   GetCommand,
   QueryCommand,
-  UpdateCommand,
+  type QueryCommandOutput,
 } from "@aws-sdk/lib-dynamodb";
 import { S3Client, PutObjectCommand } from "@aws-sdk/client-s3";
 import { SESv2Client, ListEmailIdentitiesCommand, GetAccountCommand } from "@aws-sdk/client-sesv2";
@@ -16,6 +15,7 @@ import { createJob } from "../sender/create-job.ts";
 import { advanceQueue } from "../sender/queue.ts";
 import { sfnExecutions } from "../sender/lambda.ts";
 import { MAX_RECIPIENTS } from "../sender/model.ts";
+import type { APIGatewayProxyEventV2 } from "aws-lambda";
 
 const dynamoClient = new DynamoDBClient({});
 const dynamo = DynamoDBDocumentClient.from(dynamoClient);
@@ -53,17 +53,6 @@ const CRLF_PATTERN = /[\r\n]/;
 
 // Valid header name pattern (RFC 5322)
 const HEADER_NAME_PATTERN = /^[!#$%&'*+\-^_`a-z0-9|~]+$/i;
-
-/**
- * Escapes display name for RFC 5322 format
- * Escapes quotes and backslashes to prevent format breakage
- * Examples:
- *   John "Johnny" Doe => John \"Johnny\" Doe
- *   John\Doe => John\\Doe
- */
-function escapeDisplayName(name: string): string {
-  return name.replace(/\\/g, "\\\\").replace(/"/g, '\\"');
-}
 
 /**
  * Extracts the email address from an RFC 5322 formatted sender or plain email
@@ -138,6 +127,7 @@ function validateSubject(subject: string): string | null {
 function sanitizeAttachmentFilename(rawName: string): string {
   const basename = rawName.split(/[\\/]/).pop() || "";
   // Strip control chars and the small set of S3-unfriendly chars
+  // oxlint-disable-next-line no-control-regex -- matching control characters is the point
   let cleaned = basename.replace(/[\x00-\x1f\x7f]/g, "").replace(/[\r\n]/g, "");
   cleaned = cleaned.replace(/^\.+/, "");
   return cleaned.slice(0, MAX_FILENAME_LENGTH);
@@ -257,7 +247,7 @@ const sendPipeline = () => (pipeline ??= buildPipeline());
 
 const IDEMPOTENCY_KEY_PATTERN = /^[A-Za-z0-9_-]{8,128}$/;
 
-export async function send(event: any) {
+export async function send(event: APIGatewayProxyEventV2) {
   try {
     // Verify authentication
     const token = event.headers?.authorization?.replace("Bearer ", "");
@@ -501,7 +491,7 @@ export async function send(event: any) {
 }
 
 /** Stops a queued or sending job. Recipients already sent stay sent. */
-export async function cancel(event: any) {
+export async function cancel(event: APIGatewayProxyEventV2) {
   try {
     const token = event.headers?.authorization?.replace("Bearer ", "");
     const auth = await verifyToken(token);
@@ -546,7 +536,7 @@ export async function cancel(event: any) {
 const RECIPIENT_STATES = new Set(["pending", "sending", "sent", "failed", "unconfirmed"]);
 
 /** A job's recipients and what happened to each, optionally filtered by state. */
-export async function recipients(event: any) {
+export async function recipients(event: APIGatewayProxyEventV2) {
   try {
     const token = event.headers?.authorization?.replace("Bearer ", "");
     const auth = await verifyToken(token);
@@ -568,8 +558,8 @@ export async function recipients(event: any) {
     }
 
     // A job has at most MAX_RECIPIENTS rows, small enough to return whole.
-    const items: Record<string, any>[] = [];
-    let startKey: Record<string, any> | undefined;
+    const items: NonNullable<QueryCommandOutput["Items"]> = [];
+    let startKey: QueryCommandOutput["LastEvaluatedKey"];
     do {
       const page = await dynamo.send(
         new QueryCommand({
@@ -593,7 +583,7 @@ export async function recipients(event: any) {
   }
 }
 
-export async function status(event: any) {
+export async function status(event: APIGatewayProxyEventV2) {
   try {
     // Verify authentication
     const token = event.headers?.authorization?.replace("Bearer ", "");
@@ -661,7 +651,7 @@ export async function status(event: any) {
   }
 }
 
-export async function list(event: any) {
+export async function list(event: APIGatewayProxyEventV2) {
   try {
     // Verify authentication
     const token = event.headers?.authorization?.replace("Bearer ", "");

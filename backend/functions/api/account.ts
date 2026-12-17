@@ -1,10 +1,11 @@
 import { SESv2Client, GetAccountCommand } from "@aws-sdk/client-sesv2";
 import { verifyToken } from "./auth.ts";
+import type { APIGatewayProxyEventV2 } from "aws-lambda";
 
 // AWS SDK automatically detects the region from Lambda execution context
 const ses = new SESv2Client({});
 
-export async function quota(event: any) {
+export async function quota(event: APIGatewayProxyEventV2) {
   try {
     // Verify authentication
     const token = event.headers?.authorization?.replace("Bearer ", "");

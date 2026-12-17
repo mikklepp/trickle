@@ -20,6 +20,7 @@ import { SESv2Client, SendEmailCommand, type SendEmailCommandInput } from "@aws-
 import { S3Client, GetObjectCommand } from "@aws-sdk/client-s3";
 import { htmlToPlainText } from "../shared/html-to-text.ts";
 import { AmbiguousSendError, FatalSendError, RetryableSendError, type Job } from "./model.ts";
+import { errorMessage, errorName } from "../shared/errors.ts";
 
 export interface Mailer {
   /** Resolves with the SES MessageId once SES has accepted the message. */
@@ -37,10 +38,20 @@ const FATAL_NAMES = [
   "AccessDeniedException",
 ];
 
-export function classifySesError(error: any): Error {
-  const name: string = error?.name ?? "";
-  const status: number | undefined = error?.$metadata?.httpStatusCode;
-  const message = `${name}: ${error?.message ?? String(error)}`;
+/** The HTTP status of the response an AWS SDK error came from, if there was one. */
+function httpStatus(error: unknown): number | undefined {
+  if (typeof error !== "object" || error === null || !("$metadata" in error)) return undefined;
+  const metadata = error.$metadata;
+  if (typeof metadata !== "object" || metadata === null || !("httpStatusCode" in metadata)) {
+    return undefined;
+  }
+  return typeof metadata.httpStatusCode === "number" ? metadata.httpStatusCode : undefined;
+}
+
+export function classifySesError(error: unknown): Error {
+  const name = errorName(error) ?? "";
+  const status = httpStatus(error);
+  const message = `${name}: ${errorMessage(error)}`;
 
   if (THROTTLED_NAMES.includes(name) || status === 429) return new RetryableSendError(message);
   if (FATAL_NAMES.includes(name) || status === 403) return new FatalSendError(message);
@@ -73,9 +84,10 @@ export function sesMailer(options: {
     try {
       result = await s3.send(new GetObjectCommand({ Bucket: options.attachmentsBucket, Key: key }));
       bytes = await result.Body?.transformToByteArray();
-    } catch (error: any) {
-      if (error?.name === "NoSuchKey") throw new FatalSendError(`Attachment ${key} is missing`);
-      throw new RetryableSendError(`Reading attachment ${key}: ${error?.message ?? error}`);
+    } catch (error) {
+      if (errorName(error) === "NoSuchKey")
+        throw new FatalSendError(`Attachment ${key} is missing`);
+      throw new RetryableSendError(`Reading attachment ${key}: ${errorMessage(error)}`);
     }
     // A missing attachment is not something to silently send without.
     if (!bytes) throw new FatalSendError(`Attachment ${key} could not be read`);

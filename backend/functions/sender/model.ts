@@ -16,7 +16,12 @@
  */
 
 export type JobStatus =
-  "queued" | "sending" | "completed" | "completed_with_errors" | "cancelled" | "failed";
+  | "queued"
+  | "sending"
+  | "completed"
+  | "completed_with_errors"
+  | "cancelled"
+  | "failed";
 
 /** Jobs that may still send. Anything else is settled. */
 export const ACTIVE_STATUSES: readonly JobStatus[] = ["queued", "sending"];

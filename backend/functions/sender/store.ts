@@ -8,7 +8,7 @@
  * conditional on the state it leaves, and each counter moves in the same
  * transaction as its row.
  */
-import { DynamoDBClient } from "@aws-sdk/client-dynamodb";
+import { DynamoDBClient, type TransactionCanceledException } from "@aws-sdk/client-dynamodb";
 import {
   DynamoDBDocumentClient,
   GetCommand,
@@ -18,6 +18,8 @@ import {
   TransactWriteCommand,
   PutCommand,
   DeleteCommand,
+  type BatchWriteCommandInput,
+  type QueryCommandOutput,
 } from "@aws-sdk/lib-dynamodb";
 import {
   LEASE_JOB_ID,
@@ -30,6 +32,7 @@ import {
   type Outcome,
   type Recipient,
 } from "./model.ts";
+import { errorName } from "../shared/errors.ts";
 
 export type ClaimResult = "claimed" | "settled" | "in-flight" | "missing";
 
@@ -88,10 +91,12 @@ export interface SendStore {
 
 const ttlFromNow = (seconds: number) => Math.floor(Date.now() / 1000) + seconds;
 
-const isConditionFailure = (error: any) =>
-  error?.name === "ConditionalCheckFailedException" ||
-  (error?.name === "TransactionCanceledException" &&
-    (error.CancellationReasons ?? []).some((r: any) => r?.Code === "ConditionalCheckFailed"));
+const isConditionFailure = (error: unknown) =>
+  errorName(error) === "ConditionalCheckFailedException" ||
+  (errorName(error) === "TransactionCanceledException" &&
+    ((error as TransactionCanceledException).CancellationReasons ?? []).some(
+      (r) => r?.Code === "ConditionalCheckFailed"
+    ));
 
 export function dynamoStore(
   jobsTable: string,
@@ -264,7 +269,7 @@ export function dynamoStore(
 
     async activeJobs() {
       const jobs: ActiveJob[] = [];
-      let startKey: Record<string, any> | undefined;
+      let startKey: QueryCommandOutput["LastEvaluatedKey"];
       do {
         const page = await doc.send(
           new QueryCommand({
@@ -430,7 +435,9 @@ export function dynamoStore(
       let next = 0;
       const worker = async () => {
         while (next < chunks.length) {
-          let pending: Record<string, any> = { [recipientsTable]: chunks[next++] };
+          let pending: BatchWriteCommandInput["RequestItems"] = {
+            [recipientsTable]: chunks[next++],
+          };
           for (let attempt = 0; Object.keys(pending).length > 0; attempt++) {
             if (attempt > 8) throw new Error("BatchWrite kept returning unprocessed items");
             if (attempt > 0)

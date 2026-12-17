@@ -14,6 +14,7 @@ import { sesMailer } from "./mailer.ts";
 import { advanceQueue, type ExecutionStatus, type Executions } from "./queue.ts";
 import * as steps from "./steps.ts";
 import type { StepState } from "./model.ts";
+import { errorName } from "../shared/errors.ts";
 
 const env = (name: string) => {
   const value = process.env[name];
@@ -29,8 +30,8 @@ export function sfnExecutions(stateMachineArn: string, sfn = new SFNClient({})):
       try {
         const { status } = await sfn.send(new DescribeExecutionCommand({ executionArn }));
         return (status ?? "MISSING") as ExecutionStatus;
-      } catch (error: any) {
-        if (error?.name === "ExecutionDoesNotExist") return "MISSING";
+      } catch (error) {
+        if (errorName(error) === "ExecutionDoesNotExist") return "MISSING";
         throw error;
       }
     },
@@ -45,16 +46,16 @@ export function sfnExecutions(stateMachineArn: string, sfn = new SFNClient({})):
             input: JSON.stringify({ jobId }),
           })
         );
-      } catch (error: any) {
-        if (error?.name !== "ExecutionAlreadyExists") throw error;
+      } catch (error) {
+        if (errorName(error) !== "ExecutionAlreadyExists") throw error;
       }
     },
 
     async stop(executionArn, cause) {
       try {
         await sfn.send(new StopExecutionCommand({ executionArn, cause }));
-      } catch (error: any) {
-        if (error?.name !== "ExecutionDoesNotExist") throw error;
+      } catch (error) {
+        if (errorName(error) !== "ExecutionDoesNotExist") throw error;
       }
     },
   };

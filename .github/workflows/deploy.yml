@@ -26,14 +26,18 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@v7
 
+      # Version comes from packageManager in package.json.
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v6.1.1
+
       - name: Setup Node.js
         uses: actions/setup-node@v7.2.0
         with:
           node-version: "24.x"
-          cache: npm
+          cache: pnpm
 
       - name: Install dependencies
-        run: npm ci
+        run: pnpm install --frozen-lockfile
 
       - name: Configure AWS credentials
         uses: aws-actions/configure-aws-credentials@v6.3.2
@@ -42,7 +46,7 @@ jobs:
           aws-region: "eu-north-1"
 
       - name: Deploy to AWS
-        run: npm run deploy
+        run: pnpm cdk:deploy
         env:
           CDK_STAGE: production
           # Production moved from eu-west-1 to eu-north-1 (see DEPLOYMENT.md,
