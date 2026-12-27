@@ -11,19 +11,19 @@
     "test": "node --test 'functions/**/*.test.ts'"
   },
   "dependencies": {
-    "@aws-sdk/client-cloudwatch-logs": "^3.1189.0",
-    "@aws-sdk/client-dynamodb": "^3.1189.0",
-    "@aws-sdk/client-s3": "^3.1189.0",
-    "@aws-sdk/client-sesv2": "^3.1189.0",
-    "@aws-sdk/client-sfn": "^3.1189.0",
-    "@aws-sdk/client-ssm": "^3.1189.0",
-    "@aws-sdk/lib-dynamodb": "^3.1189.0",
-    "@aws-sdk/util-dynamodb": "^3.996.10",
+    "@aws-sdk/client-cloudwatch-logs": "^3.1194.0",
+    "@aws-sdk/client-dynamodb": "^3.1194.0",
+    "@aws-sdk/client-s3": "^3.1194.0",
+    "@aws-sdk/client-sesv2": "^3.1194.0",
+    "@aws-sdk/client-sfn": "^3.1194.0",
+    "@aws-sdk/client-ssm": "^3.1194.0",
+    "@aws-sdk/lib-dynamodb": "^3.1194.0",
+    "@aws-sdk/util-dynamodb": "^3.996.11",
     "jose": "^6.3.1",
-    "node-html-parser": "^9.0.22"
+    "node-html-parser": "^9.0.23"
   },
   "devDependencies": {
-    "@types/aws-lambda": "^8.10.165",
+    "@types/aws-lambda": "^8.10.166",
     "@types/node": "catalog:",
     "typescript": "catalog:"
   }
