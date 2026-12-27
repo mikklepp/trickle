@@ -16,12 +16,12 @@
   },
   "devDependencies": {
     "@types/node": "catalog:",
-    "aws-cdk": "^2.1150.0",
+    "aws-cdk": "^2.1151.0",
     "esbuild": "^0.28.2",
     "typescript": "catalog:"
   },
   "dependencies": {
-    "@aws-sdk/client-sts": "^3.1189.0",
+    "@aws-sdk/client-sts": "^3.1194.0",
     "aws-cdk-lib": "^2.279.0",
     "constructs": "^10.8.1"
   }
